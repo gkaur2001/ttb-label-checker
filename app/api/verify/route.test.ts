@@ -75,6 +75,8 @@ describe("POST /api/verify — government-warning override", () => {
           },
         ],
       },
+      usage: { input_tokens: 1234, output_tokens: 567, cache_read_input_tokens: 0 },
+      model: "claude-sonnet-5",
     });
 
     const fd = new FormData();

@@ -69,6 +69,10 @@ export async function POST(req: NextRequest) {
     const message = await getClient().messages.parse({
       model: "claude-sonnet-5",
       max_tokens: 4096,
+      // Adaptive thinking (Sonnet 5 default). Disabling it did NOT improve latency
+      // in testing (~12s either way — the cost is the vision + structured-output
+      // call itself), so we keep it for fuzzy-match quality on ambiguous labels.
+      thinking: { type: "adaptive" },
       system: SYSTEM_PROMPT,
       messages: [
         {
@@ -81,6 +85,14 @@ export async function POST(req: NextRequest) {
       ],
       output_config: { format: zodOutputFormat(ModelOutputSchema) },
     });
+
+    // Per-label token usage — real cost signal, and confirms whether output
+    // generation dominates latency (see docs/LIMITATIONS.md → Performance).
+    const usage = message.usage;
+    console.log(
+      `[verify] tokens in=${usage.input_tokens} out=${usage.output_tokens} ` +
+        `cache_read=${usage.cache_read_input_tokens ?? 0} model=${message.model}`,
+    );
 
     const parsed = message.parsed_output;
     if (!parsed) {
