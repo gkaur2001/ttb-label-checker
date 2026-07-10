@@ -1,13 +1,3 @@
-<!--
-  DRAFT solution README. When ready to submit, this becomes the repo's top-level
-  README.md. Note: the current README.md holds the take-home BRIEF — move that to
-  docs/BRIEF.md before promoting this file (see the note at the bottom of the
-  chat / docs/adr for the recommendation).
-
-  Sections marked TODO depend on the app existing and should be filled in during
-  scaffolding.
--->
-
 # TTB Label Checker
 
 AI-powered verification for alcohol beverage labels. Upload a label image and the
@@ -41,10 +31,10 @@ avoiding PII-at-rest.
 
 The full reasoning is documented as decision records:
 
-- [Architecture overview + diagrams](ARCHITECTURE.md)
-- [Architecture Decision Records](adr/README.md) — the *why* behind each choice
-- [Data Contract](DATA-CONTRACT.md) — verdict schema and batch file format
-- [Limitations, Assumptions & Future Work](LIMITATIONS.md)
+- [Architecture overview + diagrams](docs/ARCHITECTURE.md)
+- [Architecture Decision Records](docs/adr/README.md) — the *why* behind each choice
+- [Data Contract](docs/DATA-CONTRACT.md) — verdict schema and batch file format
+- [Limitations, Assumptions & Future Work](docs/LIMITATIONS.md)
 
 ## Tech stack
 
@@ -56,16 +46,17 @@ The full reasoning is documented as decision records:
 
 ## Getting started
 
-> TODO (fill in during scaffolding)
+Requires Node.js 18.18+ and an Anthropic API key.
 
 ```bash
-# TODO: install
-# TODO: set ANTHROPIC_API_KEY
-# TODO: run dev server
+npm install
+cp .env.example .env.local   # then set ANTHROPIC_API_KEY in .env.local
+npm run dev                  # http://localhost:3000
 ```
 
-Requires an `ANTHROPIC_API_KEY` in the server environment (never exposed to the
-browser).
+Other scripts: `npm run build` (production build), `npm run typecheck`
+(TypeScript check, no emit). The `ANTHROPIC_API_KEY` is used only server-side in
+the `/api/verify` route and is never exposed to the browser.
 
 ## Usage
 
@@ -73,16 +64,27 @@ browser).
 review the side-by-side results.
 
 **Batch:** upload multiple label images plus a CSV or JSON file of expected values
-(format in [DATA-CONTRACT.md](DATA-CONTRACT.md)); results appear per label as they
-complete.
+(format in [DATA-CONTRACT.md](docs/DATA-CONTRACT.md)); results appear per label as
+they complete.
 
 ## Project structure
 
-> TODO (fill in during scaffolding)
+```text
+app/
+  layout.tsx            # root layout
+  page.tsx              # single-label UI (Stage 1)
+  api/verify/route.ts   # single structured Claude call -> verdict JSON
+lib/
+  fields.ts             # label fields in scope
+  schema.ts             # verdict schema (zod) + status rollup
+  prompt.ts             # system prompt + user-text builder
+  warning.ts            # canonical government-warning text
+docs/                   # ADRs, architecture, data contract, limitations
+```
 
 ## Assumptions & limitations
 
-See [LIMITATIONS.md](LIMITATIONS.md). In brief: no COLA integration, no
+See [LIMITATIONS.md](docs/LIMITATIONS.md). In brief: no COLA integration, no
 persistence, government-warning text maintained in code, and requirement coverage
 focused on the common label fields rather than every beverage-type variation — all
 deliberate scoping choices for a time-boxed prototype.
