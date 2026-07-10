@@ -1,0 +1,64 @@
+# Limitations, Assumptions & Future Work
+
+A scannable summary of what this prototype deliberately does and doesn't do, the
+assumptions it rests on, and what production would need next. The *reasoning*
+behind each decision lives in the [Architecture Decision Records](adr/README.md);
+this document is the map.
+
+This is a time-constrained proof-of-concept. Per the brief, a working core with
+clean code is preferred over ambitious-but-incomplete features — the scoping
+below is intentional.
+
+## Known limitations
+
+| Limitation | Why | Reference |
+|------------|-----|-----------|
+| **No persistence or review history** — each session is self-contained; nothing is stored server-side. | Avoids PII-at-rest and document-retention obligations for a POC. | [ADR-0008](adr/0008-stateless-no-database.md) |
+| **No COLA integration** — expected values are entered in the UI or uploaded as a file, not pulled from the system of record. | Explicitly out of scope; COLA integration carries its own authorization burden and was quoted at $4.2M. | [ADR-0006](adr/0006-application-form-input.md) |
+| **No authentication / multi-user isolation** — the app is a single shared surface with no login. | Not needed to demonstrate the core workflow; would be required before any real deployment. | — |
+| **Government-warning text is maintained in code** — the canonical statutory string(s) live in a lookup, not fetched dynamically. | The warning must be matched exactly; a reviewable in-code constant is more auditable than a runtime fetch. Note the required text varies by beverage type. | [ADR-0004](adr/0004-government-warning-verification.md) |
+| **Model-dependent edge cases** — a `refusal` or `max_tokens` stop reason can produce a non-conforming or truncated verdict. | Inherent to any LLM call; handled gracefully in the UI rather than assumed away. | [ADR-0010](adr/0010-guaranteed-valid-json.md) |
+| **Batch total time scales with size** — the 5-second target is *per label*, not per 300-label batch. | Bounded concurrency avoids rate limits at the cost of a longer wall-clock time for large runs; results stream in as they complete. | [ADR-0009](adr/0009-batch-processing-concurrency.md) |
+| **Model IDs and pricing are time-sensitive** — figures are current as of July 2026; the Claude Sonnet 5 introductory rate ends 2026-08-31. | External pricing we don't control. | [ADR-0003](adr/0003-model-selection.md) |
+
+## Assumptions
+
+- **Expected-value source.** Single-label review takes values typed/pasted into a
+  form; batch review takes a structured CSV/JSON file mapping each image to its
+  expected fields. The batch file format is a contract this project defines.
+  ([ADR-0006](adr/0006-application-form-input.md))
+- **Image quality.** Labels are assumed to be reasonably legible. Claude Vision
+  tolerates moderate glare, angle, and lighting issues, but severely degraded
+  images may still need a better photo (see Future work).
+- **Field scope.** Verification targets the common TTB label elements — brand
+  name, class/type, alcohol content, net contents, and the government health
+  warning. Requirements vary by beverage type (beer / wine / distilled spirits);
+  the prototype demonstrates the mechanism rather than exhaustively encoding every
+  variation.
+- **Firewall / access model.** The reviewer accesses a public URL; the model call
+  originates from the server, not the agent's browser, so the deployment does not
+  depend on the government network reaching third-party ML endpoints.
+  ([ADR-0007](adr/0007-stack-and-deployment.md))
+
+## Future work
+
+Roughly in order of value for moving toward production:
+
+1. **COLA integration** — pull expected values directly from the system of record
+   instead of manual/file entry, eliminating a data-entry step.
+   ([ADR-0006](adr/0006-application-form-input.md))
+2. **Audit trail & review history** — persist verdicts (with appropriate PII and
+   retention controls) so reviews are reproducible and reportable.
+   ([ADR-0008](adr/0008-stateless-no-database.md))
+3. **Authentication & per-user isolation** — real access control for a multi-agent
+   team.
+4. **Beverage-type-aware rule sets** — encode the distinct label requirements for
+   beer, wine, and distilled spirits.
+5. **Degraded-image handling** — pre-flight quality checks and an escalation path
+   (e.g. Opus 4.8 fallback, or a "request a better photo" flow) for hard images.
+   ([ADR-0003](adr/0003-model-selection.md))
+6. **Server-orchestrated batch jobs** — a job queue for very large runs, so a
+   batch survives a browser closing and results are retrievable later.
+   ([ADR-0009](adr/0009-batch-processing-concurrency.md))
+7. **CSV export of results** — one-click export of a batch's verdicts for the
+   agent's own records.
