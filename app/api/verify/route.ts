@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { ModelOutputSchema, rollup, type VerificationResponse } from "@/lib/schema";
+import { ModelOutputSchema, rollup, type FieldVerdict, type VerificationResponse } from "@/lib/schema";
 import { SYSTEM_PROMPT, buildUserText } from "@/lib/prompt";
+import { checkGovernmentWarning } from "@/lib/warning-check";
 
 // Single-label verification. Accepts multipart/form-data: an `image` file plus
 // the four expected field values. Makes one structured Claude call and returns
@@ -83,11 +84,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Stage 2 will override the government_warning verdict here with the
-    // deterministic rule-based check before computing the rollup.
+    // Deterministic government-warning override (ADR-0004): the exact-wording and
+    // ALL-CAPS checks are authoritative over the model. The model's bold/legibility
+    // verdict stands only when these rules pass.
+    const fields: FieldVerdict[] = parsed.fields.map((f): FieldVerdict => {
+      if (f.field !== "government_warning") return f;
+      const rule = checkGovernmentWarning(f.extracted_value);
+      return rule.failed ? { ...f, status: "fail", note: rule.note } : f;
+    });
+
     const response: VerificationResponse = {
-      overall_status: rollup(parsed.fields),
-      fields: parsed.fields,
+      overall_status: rollup(fields),
+      fields,
     };
     return NextResponse.json(response);
   } catch (err) {
