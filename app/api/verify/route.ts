@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ModelOutputSchema, rollup, type FieldVerdict, type VerificationResponse } from "@/lib/schema";
 import { SYSTEM_PROMPT, buildUserText } from "@/lib/prompt";
 import { checkGovernmentWarning } from "@/lib/warning-check";
+import { MAX_IMAGE_BYTES, MAX_IMAGE_LABEL } from "@/lib/limits";
 
 // Single-label verification. Accepts multipart/form-data: an `image` file plus
 // the four expected field values. Makes one structured Claude call and returns
@@ -46,6 +47,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: `Unsupported image type: ${image.type || "unknown"}. Use JPEG, PNG, GIF, or WebP.` },
       { status: 400 },
+    );
+  }
+  if (image.size > MAX_IMAGE_BYTES) {
+    return NextResponse.json(
+      { error: `Image is too large (max ${MAX_IMAGE_LABEL}). Please use a smaller image.` },
+      { status: 413 },
     );
   }
 
@@ -99,7 +106,38 @@ export async function POST(req: NextRequest) {
     };
     return NextResponse.json(response);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Verification failed.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Log the real cause server-side; never leak upstream error text to the user.
+    console.error("[verify] upstream error:", err);
+
+    if (err instanceof Anthropic.APIConnectionError) {
+      return NextResponse.json(
+        { error: "Could not reach the verification service. Please try again." },
+        { status: 503 },
+      );
+    }
+    if (err instanceof Anthropic.APIError) {
+      if (err.status === 401 || err.status === 403) {
+        return NextResponse.json(
+          { error: "The verification service is misconfigured. Please contact an administrator." },
+          { status: 502 },
+        );
+      }
+      if (err.status === 429) {
+        return NextResponse.json(
+          { error: "The verification service is busy right now. Wait a moment and try again." },
+          { status: 503 },
+        );
+      }
+      if (err.status === 413) {
+        return NextResponse.json(
+          { error: `That image is too large to process (max ${MAX_IMAGE_LABEL}).` },
+          { status: 413 },
+        );
+      }
+    }
+    return NextResponse.json(
+      { error: "Verification failed due to a service error. Please try again." },
+      { status: 502 },
+    );
   }
 }

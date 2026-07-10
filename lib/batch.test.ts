@@ -24,6 +24,18 @@ describe("matchPairs", () => {
     expect(byKey["c"].json).toBeUndefined();
     expect(byKey["d"].image).toBeUndefined();
   });
+
+  it("matches case-insensitively", () => {
+    const pairs = matchPairs([f("OLD-TOM.png")], [f("old-tom.json")]);
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0].image && pairs[0].json).toBeTruthy();
+  });
+
+  it("flags duplicate base names instead of silently dropping a file", () => {
+    const pairs = matchPairs([f("a.png"), f("a.jpg")], [f("a.json")]);
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0].duplicate).toBe(true);
+  });
 });
 
 describe("parseExpectedValues", () => {
@@ -37,6 +49,10 @@ describe("parseExpectedValues", () => {
   it("throws on non-object JSON", () => {
     expect(() => parseExpectedValues("[]")).toThrow();
     expect(() => parseExpectedValues("not json")).toThrow();
+  });
+
+  it("throws when none of the recognized fields are present", () => {
+    expect(() => parseExpectedValues('{"foo":"bar"}')).toThrow(/expected fields/i);
   });
 });
 
