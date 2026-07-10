@@ -63,9 +63,9 @@ the `/api/verify` route and is never exposed to the browser.
 **Single label:** upload a label image, enter the expected values in the form, and
 review the side-by-side results.
 
-**Batch:** upload multiple label images plus a CSV or JSON file of expected values
-(format in [DATA-CONTRACT.md](docs/DATA-CONTRACT.md)); results appear per label as
-they complete.
+**Batch:** switch to the Batch tab and upload label images plus one JSON file of
+expected values per label, matched by file name (format shown in-app and in
+[DATA-CONTRACT.md](docs/DATA-CONTRACT.md)); results stream in per label.
 
 ## Project structure
 

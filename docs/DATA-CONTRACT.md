@@ -97,55 +97,39 @@ The API route merges two sources before returning ([ADR-0002](adr/0002-single-st
 The model is asked to return this same shape via structured outputs so the merge
 is a field-by-field reconciliation, not a parse.
 
-## Batch input file (user → app)
+## Batch input (user → app)
 
-For batch mode, expected values arrive as a structured file mapping each image to
-its expected fields. Both CSV and JSON are accepted.
+For batch mode, upload **one image and one JSON file per label**. Each image is
+paired with the JSON file that shares its base name — e.g. `old-tom.png` pairs
+with `old-tom.json`. Directories and extensions are ignored when matching.
 
-**CSV** — one row per label; header keys match the field table:
-
-```csv
-image_filename,brand_name,class_type,alcohol_content,net_contents
-old-tom-front.jpg,OLD TOM DISTILLERY,Kentucky Straight Bourbon Whiskey,45% Alc./Vol. (90 Proof),750 mL
-stones-throw-front.jpg,Stone's Throw,Straight Rye Whiskey,50% Alc./Vol. (100 Proof),750 mL
-```
-
-**JSON** — equivalent shape:
+Each JSON file holds the four application values (the government warning is
+verified against canonical text, not supplied per label):
 
 ```json
-[
-  {
-    "image_filename": "old-tom-front.jpg",
-    "brand_name": "OLD TOM DISTILLERY",
-    "class_type": "Kentucky Straight Bourbon Whiskey",
-    "alcohol_content": "45% Alc./Vol. (90 Proof)",
-    "net_contents": "750 mL"
-  }
-]
+{
+  "brand_name": "OLD TOM DISTILLERY",
+  "class_type": "Kentucky Straight Bourbon Whiskey",
+  "alcohol_content": "45% Alc./Vol. (90 Proof)",
+  "net_contents": "750 mL"
+}
 ```
 
 Rules:
 
-- `image_filename` must match an uploaded image; unmatched rows/images are
-  reported as errors for that item and do not abort the batch
-  ([ADR-0009](adr/0009-batch-processing-concurrency.md)).
-- `government_warning` is intentionally absent — it is checked against the
-  canonical text, not a per-row value.
-- Missing optional columns are treated as "no expected value provided" for that
-  field rather than an error.
+- Matching is by base file name. An image with no matching JSON (or a JSON with
+  no matching image) is reported as an error on that row and does not abort the
+  batch ([ADR-0009](adr/0009-batch-processing-concurrency.md)).
+- Unknown keys are ignored; missing keys are treated as "no expected value" for
+  that field, not an error. `government_warning` is intentionally not accepted
+  here — it is checked against the canonical text.
+- Values are coerced to strings.
 
-## Batch response (API → frontend)
+## Batch processing (client-orchestrated)
 
-Each item is processed through the single-label flow; the batch result is the
-collection, keyed by image so results can stream in as they complete:
-
-```jsonc
-{
-  "results": [
-    { "image_filename": "old-tom-front.jpg", "result": { /* verification response */ } },
-    { "image_filename": "bad-scan.jpg", "error": "Image unreadable — request a clearer photo." }
-  ]
-}
-```
-
-Each entry carries **either** `result` **or** `error`, never both.
+Batch mode does **not** use a separate endpoint. The browser matches the pairs,
+reads each JSON, and calls `POST /api/verify` once per label with bounded
+concurrency (default 6 in flight), streaming each result into the UI as it
+completes. Each label returns the same single-label `VerificationResponse` above;
+a per-item failure (bad JSON, unmatched file, upstream error) surfaces on that
+row only. See [ADR-0009](adr/0009-batch-processing-concurrency.md).

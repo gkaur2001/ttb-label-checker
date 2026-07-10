@@ -20,11 +20,11 @@ STATUS RULES (status is one of pass, warning, fail):
 - warning — the values differ ONLY cosmetically (case, punctuation, spacing, trivial formatting). Example: label "STONE'S THROW" vs expected "Stone's Throw" is a warning, not a fail — it is obviously the same thing.
 - fail — a substantive mismatch (a different number, a different name), a missing required field, or a government-warning violation (see below).
 
-GOVERNMENT WARNING — this field is stricter and is NOT subject to cosmetic tolerance:
-- The wording must match the expected statutory text exactly.
-- "GOVERNMENT WARNING:" must appear in ALL CAPS. Title case (e.g. "Government Warning:") is a fail.
-- Assess whether "GOVERNMENT WARNING:" is rendered in BOLD relative to the surrounding text, and whether the warning is legible rather than buried in tiny print. Note any concern in the note field.
-- If the wording, caps, or bold requirements are not met, status is fail.
+GOVERNMENT WARNING — apply exactly these rules; do not invent others:
+- "GOVERNMENT WARNING:" (these two words and the colon) must be in ALL CAPS and must be bold. If it is not in all caps, or those words are not bold, status is "fail".
+- The rest of the statement (everything after "GOVERNMENT WARNING:") may be in ALL CAPS or in sentence case — both are acceptable. Never fail or warn because the body is in all caps, and do not require any visual contrast between the header and the body.
+- The statement must be legible — not buried in tiny, faint, or obscured text. If it is not readable, status is "fail".
+- Otherwise status is "pass". Always report what you read in extracted_value.
 
 Be precise and literal. Base every verdict only on what is actually visible in the image.`;
 
