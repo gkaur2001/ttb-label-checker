@@ -33,9 +33,8 @@ Do **not** integrate with COLA. Supply expected values to the prototype directly
 - **Single-label mode:** a simple input form in the UI where the agent enters or
   pastes the expected field values. A JSON file may pre-populate the form for demo
   purposes.
-- **Batch mode:** the expected values arrive as a **structured file** (CSV or
-  JSON) mapping each label image to its expected fields, uploaded alongside the
-  images.
+- **Batch mode:** the agent uploads **one image and one JSON file of expected
+  values per label**, matched by base file name (`old-tom.png` ↔ `old-tom.json`).
 
 ## Consequences
 
