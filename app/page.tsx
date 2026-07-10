@@ -1,16 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { USER_FIELDS } from "@/lib/fields";
 import type { VerificationResponse } from "@/lib/schema";
-
-// Stage 1: dead-simple UI to exercise the end-to-end path (upload -> /api/verify
-// -> structured result). The polished side-by-side results view is Stage 3.
+import { ResultsView } from "@/components/ResultsView";
 
 export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VerificationResponse | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null;
+    setPreviewUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return file ? URL.createObjectURL(file) : null;
+    });
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -22,11 +30,8 @@ export default function Home() {
     try {
       const res = await fetch("/api/verify", { method: "POST", body: form });
       const json = await res.json();
-      if (!res.ok) {
-        setError(json.error ?? "Verification failed.");
-      } else {
-        setResult(json as VerificationResponse);
-      }
+      if (!res.ok) setError(json.error ?? "Verification failed.");
+      else setResult(json as VerificationResponse);
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -34,66 +39,98 @@ export default function Home() {
     }
   }
 
+  function reset() {
+    setResult(null);
+    setError(null);
+    formRef.current?.reset();
+    setPreviewUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return null;
+    });
+  }
+
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">TTB Label Checker</h1>
-      <p className="mt-1 text-slate-600">
-        Upload a label image and the expected application values.
-      </p>
-
-      <form onSubmit={onSubmit} className="mt-8 space-y-5">
-        <div>
-          <label htmlFor="image" className="block text-sm font-medium">
-            Label image
-          </label>
-          <input
-            id="image"
-            name="image"
-            type="file"
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            required
-            className="mt-1 block w-full text-sm"
-          />
-        </div>
-
-        {USER_FIELDS.map((f) => (
-          <div key={f.key}>
-            <label htmlFor={f.key} className="block text-sm font-medium">
-              {f.label}
-            </label>
-            <input
-              id={f.key}
-              name={f.key}
-              type="text"
-              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-        ))}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
-          {loading ? "Verifying…" : "Verify label"}
-        </button>
-      </form>
+    <main className="mx-auto max-w-5xl px-4 py-10">
+      <header className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight">TTB Label Checker</h1>
+        <p className="mt-2 text-lg text-slate-600">
+          Upload a label image and the expected application values to check for
+          mismatches.
+        </p>
+      </header>
 
       {error && (
-        <div className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-base text-red-800"
+        >
           {error}
         </div>
       )}
 
-      {result && (
-        <div className="mt-6">
-          <p className="text-sm font-medium">
-            Overall: <span className="uppercase">{result.overall_status}</span>
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-md bg-slate-900 p-4 text-xs text-slate-100">
-            {JSON.stringify(result, null, 2)}
-          </pre>
-        </div>
+      {!result ? (
+        <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
+          <div>
+            <label htmlFor="image" className="block text-base font-medium">
+              Label image
+            </label>
+            <input
+              id="image"
+              name="image"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              required
+              onChange={onFileChange}
+              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-2 text-base file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
+            />
+            {previewUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previewUrl}
+                alt="Selected label preview"
+                className="mt-3 max-h-56 rounded-md border border-slate-200 bg-white"
+              />
+            )}
+          </div>
+
+          <fieldset className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <legend className="mb-1 text-base font-medium">
+              Expected values (from the application)
+            </legend>
+            {USER_FIELDS.map((f) => (
+              <div key={f.key} className="sm:col-span-1">
+                <label htmlFor={f.key} className="block text-base font-medium">
+                  {f.label}
+                </label>
+                <input
+                  id={f.key}
+                  name={f.key}
+                  type="text"
+                  className="mt-1.5 block w-full rounded-md border border-slate-300 px-3 py-2.5 text-base focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                />
+              </div>
+            ))}
+          </fieldset>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-md bg-slate-900 px-6 py-3 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          >
+            {loading ? "Verifying…" : "Verify label"}
+          </button>
+        </form>
+      ) : (
+        <section aria-live="polite">
+          <ResultsView imageUrl={previewUrl} result={result} />
+          <button
+            type="button"
+            onClick={reset}
+            className="mt-8 rounded-md border border-slate-300 bg-white px-6 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50"
+          >
+            Check another label
+          </button>
+        </section>
       )}
     </main>
   );
