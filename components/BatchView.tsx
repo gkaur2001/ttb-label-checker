@@ -119,10 +119,20 @@ export function BatchView() {
   const [running, setRunning] = useState(false);
   const [totalMs, setTotalMs] = useState<number | null>(null);
   const urlsRef = useRef<string[]>([]);
+  const formRef = useRef<HTMLFormElement>(null);
 
   function revokeUrls() {
     urlsRef.current.forEach((u) => URL.revokeObjectURL(u));
     urlsRef.current = [];
+  }
+
+  function clearAll() {
+    revokeUrls();
+    setImages([]);
+    setJsons([]);
+    setRows([]);
+    setTotalMs(null);
+    formRef.current?.reset();
   }
 
   async function onRun(e: React.FormEvent<HTMLFormElement>) {
@@ -167,7 +177,7 @@ export function BatchView() {
 
   return (
     <div>
-      <form onSubmit={onRun} className="space-y-6">
+      <form ref={formRef} onSubmit={onRun} className="space-y-6">
         <details className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
           <summary className="cursor-pointer font-medium">Expected file format</summary>
           <div className="mt-3 space-y-2 text-slate-700">
@@ -191,7 +201,7 @@ export function BatchView() {
         </details>
 
         <p className="text-sm text-slate-500">
-          Labels are processed several at a time — about 100 images takes ~2–3 minutes. You can
+          Labels are processed several at a time — about 100 images takes ~3–4 minutes. You can
           upload up to {MAX_BATCH_FILES} files per batch. Keep this tab open while the batch runs.
         </p>
 
@@ -233,13 +243,25 @@ export function BatchView() {
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={!canRun}
-          className="rounded-md bg-slate-900 px-6 py-3 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-        >
-          {running ? `Verifying… (${done}/${rows.length})` : "Verify batch"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={!canRun}
+            className="rounded-md bg-slate-900 px-6 py-3 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          >
+            {running ? `Verifying… (${done}/${rows.length})` : "Verify batch"}
+          </button>
+          {(images.length > 0 || jsons.length > 0 || rows.length > 0) && (
+            <button
+              type="button"
+              onClick={clearAll}
+              disabled={running}
+              className="rounded-md border border-slate-300 bg-white px-6 py-3 text-base font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Clear all
+            </button>
+          )}
+        </div>
       </form>
 
       {rows.length > 0 && (

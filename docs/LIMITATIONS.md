@@ -39,7 +39,10 @@ below is intentional.
   variation.
 - **Firewall / access model.** The reviewer accesses a public URL; the model call
   originates from the server, not the agent's browser, so the deployment does not
-  depend on the government network reaching third-party ML endpoints.
+  depend on the government network reaching third-party ML endpoints. The client
+  bundle makes **no third-party requests** — no CDN, external fonts, or analytics —
+  so the browser only ever talks to the app's own origin, and the single external
+  call (to the Claude API) is server-side only.
   ([ADR-0007](adr/0007-stack-and-deployment.md))
 
 ## Future work
@@ -69,3 +72,39 @@ Roughly in order of value for moving toward production:
    formats we currently reject.
 9. **Retry failed batch rows** — re-run only the rows that errored (e.g. after a
    dropped connection) instead of the whole batch.
+
+### Security enhancements
+
+The prototype's baseline is sound (API key server-side only, no PII persisted,
+input validation, non-leaky error messages). Before production it would need:
+
+10. **Authentication, authorization & rate limiting** — there is no login and no
+    per-endpoint throttling today. Production needs access control, request
+    quotas / abuse protection on `/api/verify`, and **server-side** enforcement of
+    the batch cap (currently a client-side guard only).
+11. **Hardened secret & transport posture** — move the API key to a managed secret
+    store, add a strict Content-Security-Policy and security headers, and formalize
+    a PII / document-retention policy alongside audit logging.
+
+### Performance
+
+Per-label latency is ~10–12s — largely the Sonnet 5 vision + structured-output
+call itself (disabling adaptive thinking did **not** change it, so it is left on
+for fuzzy-match quality). Bounded concurrency softens this: with ~6 labels running
+in parallel, effective throughput is ~2s/label, so a 100-label batch completes in
+~3–4 minutes rather than ~20. Further levers to reduce the per-label figure, in
+rough order of value:
+
+12. **Image downscaling** — resize large label images before sending. Image tokens
+    dominate the request, so this cuts both latency and cost. Downscale
+    conservatively — fine print (the government warning) is what must stay legible.
+13. **Tiered / fast model path** — for high-volume batches, offer a faster tier
+    (e.g. Haiku, or Opus fast mode) that trades some fuzzy-match accuracy for speed,
+    selectable per run.
+14. **Prompt caching** — of limited value today (the stable prefix — the system
+    prompt — is small, while the per-image tokens that dominate can't be cached),
+    but worth revisiting if the shared context grows.
+15. **Slimmer model output** — the model currently echoes values we already know
+    (each field's expected value, including the full canonical warning text).
+    Returning only what it read and reconstructing the rest server-side would cut
+    output tokens, and output generation appears to dominate per-label latency.
