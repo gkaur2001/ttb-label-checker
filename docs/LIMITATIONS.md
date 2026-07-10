@@ -19,13 +19,15 @@ below is intentional.
 | **Government-warning text is maintained in code** — the canonical statutory string(s) live in a lookup, not fetched dynamically. | The warning must be matched exactly; a reviewable in-code constant is more auditable than a runtime fetch. Note the required text varies by beverage type. | [ADR-0004](adr/0004-government-warning-verification.md) |
 | **Model-dependent edge cases** — a `refusal` or `max_tokens` stop reason can produce a non-conforming or truncated verdict. | Inherent to any LLM call; handled gracefully in the UI rather than assumed away. | [ADR-0010](adr/0010-guaranteed-valid-json.md) |
 | **Batch total time scales with size** — the 5-second target is *per label*, not per 300-label batch. | Bounded concurrency avoids rate limits at the cost of a longer wall-clock time for large runs; results stream in as they complete. | [ADR-0009](adr/0009-batch-processing-concurrency.md) |
+| **Full batch capacity not tested at scale** — the 500-file cap and the timing/cost figures are extrapolated from small runs, not measured end-to-end. | Full-capacity runs were not executed to avoid the API cost (~$10–15 per 500-file batch) and rate-limit exposure. | [ADR-0009](adr/0009-batch-processing-concurrency.md) |
 | **Model IDs and pricing are time-sensitive** — figures are current as of July 2026; the Claude Sonnet 5 introductory rate ends 2026-08-31. | External pricing we don't control. | [ADR-0003](adr/0003-model-selection.md) |
+| **Image formats: JPEG/PNG/GIF/WebP only, max 5 MB** — PDF and HEIC (the iPhone default) are rejected with a clear message. | The accepted set matches exactly what Claude vision can read; PDF needs document input and HEIC needs conversion — both are follow-ups, not quick additions. | — |
 
 ## Assumptions
 
 - **Expected-value source.** Single-label review takes values typed/pasted into a
-  form; batch review takes a structured CSV/JSON file mapping each image to its
-  expected fields. The batch file format is a contract this project defines.
+  form; batch review takes one JSON file of expected values per image, matched by
+  base file name. The batch file format is a contract this project defines.
   ([ADR-0006](adr/0006-application-form-input.md))
 - **Image quality.** Labels are assumed to be reasonably legible. Claude Vision
   tolerates moderate glare, angle, and lighting issues, but severely degraded
@@ -62,3 +64,8 @@ Roughly in order of value for moving toward production:
    ([ADR-0009](adr/0009-batch-processing-concurrency.md))
 7. **CSV export of results** — one-click export of a batch's verdicts for the
    agent's own records.
+8. **PDF and HEIC support** — accept PDF label artwork (via Claude document input)
+   and HEIC photos (via client-side conversion), the two most likely real-world
+   formats we currently reject.
+9. **Retry failed batch rows** — re-run only the rows that errored (e.g. after a
+   dropped connection) instead of the whole batch.

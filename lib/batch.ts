@@ -13,22 +13,30 @@ export function basename(name: string): string {
 }
 
 export interface Pair {
-  key: string;
+  key: string; // display base name (original casing of the first file seen)
   image?: File;
   json?: File;
+  duplicate?: boolean; // more than one image or json resolved to this name
 }
 
-/** Match images to JSON files by shared base name (old-tom.png ↔ old-tom.json). */
+/** Match images to JSON files by base name, case-insensitively (old-tom.png ↔ Old-Tom.json). */
 export function matchPairs(images: File[], jsons: File[]): Pair[] {
   const map = new Map<string, Pair>();
-  const at = (key: string): Pair => map.get(key) ?? { key };
+  const keyOf = (name: string) => basename(name).toLowerCase();
+
   for (const image of images) {
-    const key = basename(image.name);
-    map.set(key, { ...at(key), key, image });
+    const k = keyOf(image.name);
+    const existing = map.get(k);
+    if (!existing) map.set(k, { key: basename(image.name), image });
+    else if (existing.image) existing.duplicate = true; // two images share a name
+    else existing.image = image;
   }
   for (const json of jsons) {
-    const key = basename(json.name);
-    map.set(key, { ...at(key), key, json });
+    const k = keyOf(json.name);
+    const existing = map.get(k);
+    if (!existing) map.set(k, { key: basename(json.name), json });
+    else if (existing.json) existing.duplicate = true; // two json files share a name
+    else existing.json = json;
   }
   return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
@@ -44,6 +52,11 @@ export function parseExpectedValues(text: string): Record<string, string> {
   for (const f of USER_FIELDS) {
     const v = record[f.key];
     if (v != null) out[f.key] = String(v);
+  }
+  if (Object.keys(out).length === 0) {
+    throw new Error(
+      `JSON has none of the expected fields (${USER_FIELDS.map((f) => f.key).join(", ")}).`,
+    );
   }
   return out;
 }
@@ -78,3 +91,10 @@ export const EXPECTED_JSON_EXAMPLE = `{
   "alcohol_content": "45% Alc./Vol. (90 Proof)",
   "net_contents": "750 mL"
 }`;
+
+/** Blank template offered for download in batch mode (keys derived from the field list). */
+export const EXPECTED_JSON_TEMPLATE = JSON.stringify(
+  Object.fromEntries(USER_FIELDS.map((f) => [f.key, ""])),
+  null,
+  2,
+);

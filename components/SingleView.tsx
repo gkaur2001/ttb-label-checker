@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { USER_FIELDS } from "@/lib/fields";
+import { MAX_IMAGE_BYTES, MAX_IMAGE_LABEL } from "@/lib/limits";
 import type { VerificationResponse } from "@/lib/schema";
 import { ResultsView } from "@/components/ResultsView";
 
@@ -24,11 +25,18 @@ export function SingleView() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    const form = new FormData(e.currentTarget);
+    const image = form.get("image");
+    if (image instanceof File && image.size > MAX_IMAGE_BYTES) {
+      setError(`Image is too large (max ${MAX_IMAGE_LABEL}). Please use a smaller image.`);
+      return;
+    }
+
     setLoading(true);
     setError(null);
     setResult(null);
 
-    const form = new FormData(e.currentTarget);
     try {
       const res = await fetch("/api/verify", { method: "POST", body: form });
       const json = await res.json();

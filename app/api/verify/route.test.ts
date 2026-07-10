@@ -1,13 +1,29 @@
 import { describe, it, expect, vi } from "vitest";
 
 // Mock the Anthropic SDK so the route runs with no key and no network.
-// vi.hoisted lets the mock factory reference the shared spy safely.
-const { parseMock } = vi.hoisted(() => ({ parseMock: vi.fn() }));
-vi.mock("@anthropic-ai/sdk", () => ({
-  default: class {
+// vi.hoisted lets the mock factory reference the shared spy + error classes.
+const { parseMock, MockAPIError, MockAPIConnectionError } = vi.hoisted(() => {
+  class MockAPIError extends Error {
+    status?: number;
+    constructor(status?: number) {
+      super("mock upstream error");
+      this.status = status;
+    }
+  }
+  class MockAPIConnectionError extends MockAPIError {}
+  return { parseMock: vi.fn(), MockAPIError, MockAPIConnectionError };
+});
+vi.mock("@anthropic-ai/sdk", () => {
+  const Anthropic = class {
     messages = { parse: parseMock };
-  },
-}));
+  };
+  return {
+    default: Object.assign(Anthropic, {
+      APIError: MockAPIError,
+      APIConnectionError: MockAPIConnectionError,
+    }),
+  };
+});
 
 import { POST } from "@/app/api/verify/route";
 import { CANONICAL_WARNING } from "@/lib/warning";
@@ -73,5 +89,36 @@ describe("POST /api/verify — government-warning override", () => {
     expect(warning.status).toBe("fail");
     expect(warning.note).toMatch(/capital letters/i);
     expect(json.overall_status).toBe("fail");
+  });
+});
+
+describe("POST /api/verify — upstream error mapping", () => {
+  function validForm() {
+    const fd = new FormData();
+    fd.set("image", new File([new Uint8Array([1, 2, 3])], "label.png", { type: "image/png" }));
+    return fd;
+  }
+
+  it("maps a 401 to a clean message without leaking the cause", async () => {
+    parseMock.mockRejectedValueOnce(new MockAPIError(401));
+    const res = await post(validForm());
+    expect(res.status).toBe(502);
+    const err = (await res.json()).error;
+    expect(err).toMatch(/misconfigured/i);
+    expect(err).not.toMatch(/x-api-key|api key|401/i);
+  });
+
+  it("maps a 429 to a busy message", async () => {
+    parseMock.mockRejectedValueOnce(new MockAPIError(429));
+    const res = await post(validForm());
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/busy/i);
+  });
+
+  it("maps a connection error to a reachability message", async () => {
+    parseMock.mockRejectedValueOnce(new MockAPIConnectionError());
+    const res = await post(validForm());
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/reach/i);
   });
 });

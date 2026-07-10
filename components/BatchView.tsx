@@ -3,11 +3,13 @@
 import { useRef, useState } from "react";
 import {
   EXPECTED_JSON_EXAMPLE,
+  EXPECTED_JSON_TEMPLATE,
   matchPairs,
   parseExpectedValues,
   runWithConcurrency,
   type Pair,
 } from "@/lib/batch";
+import { MAX_BATCH_FILES, MAX_IMAGE_BYTES, MAX_IMAGE_LABEL } from "@/lib/limits";
 import type { VerificationResponse } from "@/lib/schema";
 import { ResultsView } from "@/components/ResultsView";
 import { StatusBadge } from "@/components/status";
@@ -33,8 +35,17 @@ interface Row {
 }
 
 async function verifyPair(pair: Pair): Promise<RowState> {
+  if (pair.duplicate) {
+    return {
+      kind: "error",
+      message: `More than one file matches the name "${pair.key}". Rename so each label is unique.`,
+    };
+  }
   if (!pair.image) return { kind: "error", message: "No matching image for this JSON file." };
   if (!pair.json) return { kind: "error", message: "No matching JSON file for this image." };
+  if (pair.image.size > MAX_IMAGE_BYTES) {
+    return { kind: "error", message: `Image is too large (max ${MAX_IMAGE_LABEL}).` };
+  }
 
   let expected: Record<string, string>;
   try {
@@ -91,6 +102,16 @@ function fmtDuration(ms: number): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`;
 }
 
+function downloadTemplate() {
+  const blob = new Blob([EXPECTED_JSON_TEMPLATE + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "label-template.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function BatchView() {
   const [images, setImages] = useState<File[]>([]);
   const [jsons, setJsons] = useState<File[]>([]);
@@ -141,7 +162,8 @@ export function BatchView() {
 
   const done = rows.filter((r) => r.state.kind === "result" || r.state.kind === "error").length;
   const counts = summarize(rows);
-  const canRun = !running && images.length > 0 && jsons.length > 0;
+  const tooMany = images.length > MAX_BATCH_FILES || jsons.length > MAX_BATCH_FILES;
+  const canRun = !running && images.length > 0 && jsons.length > 0 && !tooMany;
 
   return (
     <div>
@@ -158,8 +180,20 @@ export function BatchView() {
             <pre className="overflow-x-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">
               {EXPECTED_JSON_EXAMPLE}
             </pre>
+            <button
+              type="button"
+              onClick={downloadTemplate}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-50"
+            >
+              Download JSON template
+            </button>
           </div>
         </details>
+
+        <p className="text-sm text-slate-500">
+          Labels are processed several at a time — about 100 images takes ~2–3 minutes. You can
+          upload up to {MAX_BATCH_FILES} files per batch. Keep this tab open while the batch runs.
+        </p>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
@@ -191,6 +225,13 @@ export function BatchView() {
             <p className="mt-1 text-sm text-slate-500">{jsons.length} file(s) selected</p>
           </div>
         </div>
+
+        {tooMany && (
+          <p role="alert" className="text-sm font-medium text-red-700">
+            Batches are limited to {MAX_BATCH_FILES} files at a time. Please split this into smaller
+            batches.
+          </p>
+        )}
 
         <button
           type="submit"
