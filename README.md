@@ -54,8 +54,8 @@ cp .env.example .env.local   # then set ANTHROPIC_API_KEY in .env.local
 npm run dev                  # http://localhost:3000
 ```
 
-Other scripts: `npm run build` (production build), `npm run typecheck`
-(TypeScript check, no emit). The `ANTHROPIC_API_KEY` is used only server-side in
+Other scripts: `npm test` (unit tests), `npm run build` (production build),
+`npm run typecheck` (TypeScript check, no emit). The `ANTHROPIC_API_KEY` is used only server-side in
 the `/api/verify` route and is never exposed to the browser.
 
 ## Usage
