@@ -82,7 +82,11 @@ Roughly in order of value for moving toward production:
 ### Security enhancements
 
 The prototype's baseline is sound (API key server-side only, no PII persisted,
-input validation, non-leaky error messages). Before production it would need:
+input validation, non-leaky error messages). For the public demo, a **hybrid key
+model** bounds cost: a shared demo key with a spend cap, plus an optional
+user-supplied key (browser-only, sent transiently, never stored or logged). This is
+a cost-control measure, not access control — a shared spend cap is a single global
+pool, not a per-user budget. Before production it would need:
 
 10. **Authentication, authorization & rate limiting** — there is no login and no
     per-endpoint throttling today. Production needs access control, request

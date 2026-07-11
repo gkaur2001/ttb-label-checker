@@ -67,8 +67,23 @@ export async function POST(req: NextRequest) {
 
   const data = Buffer.from(await image.arrayBuffer()).toString("base64");
 
+  // Hybrid key model (README → Deployment): a tester may supply their own Anthropic
+  // key via the x-anthropic-key header; otherwise fall back to the shared demo key
+  // (spend-capped in the Anthropic console). The key is used only for this request
+  // and is never logged or stored.
+  const userKey = req.headers.get("x-anthropic-key")?.trim();
+  let client: Anthropic;
   try {
-    const message = await getClient().messages.parse({
+    client = userKey ? new Anthropic({ apiKey: userKey }) : getClient();
+  } catch {
+    return NextResponse.json(
+      { error: "No API key available. Open “Use your own Anthropic API key” and paste a key to run a verification." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const message = await client.messages.parse({
       model: "claude-sonnet-5",
       max_tokens: 4096,
       // Adaptive thinking (Sonnet 5 default). Disabling it did NOT improve latency
@@ -142,10 +157,26 @@ export async function POST(req: NextRequest) {
       );
     }
     if (err instanceof Anthropic.APIError) {
+      // Shared demo key out of credit (spend cap hit) — nudge the tester to bring
+      // their own key so testing can continue.
+      if (err.status === 400 && /credit balance|insufficient|quota|billing/i.test(err.message ?? "")) {
+        return NextResponse.json(
+          {
+            error: userKey
+              ? "Your Anthropic API key has insufficient credits. Add credit or use a different key."
+              : "The shared demo quota has been used up. Open “Use your own Anthropic API key” and paste your key to keep testing.",
+          },
+          { status: 400 },
+        );
+      }
       if (err.status === 401 || err.status === 403) {
         return NextResponse.json(
-          { error: "The verification service is misconfigured. Please contact an administrator." },
-          { status: 502 },
+          {
+            error: userKey
+              ? "The API key you entered was rejected. Check the key and try again."
+              : "The verification service is misconfigured. Please contact an administrator.",
+          },
+          { status: userKey ? 400 : 502 },
         );
       }
       if (err.status === 429) {

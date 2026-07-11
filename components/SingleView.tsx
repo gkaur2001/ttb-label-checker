@@ -8,7 +8,7 @@ import { ResultsView } from "@/components/ResultsView";
 
 // Single-label verification: accessible form + side-by-side results.
 
-export function SingleView() {
+export function SingleView({ apiKey }: { apiKey: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VerificationResponse | null>(null);
@@ -38,7 +38,11 @@ export function SingleView() {
     setResult(null);
 
     try {
-      const res = await fetch("/api/verify", { method: "POST", body: form });
+      const res = await fetch("/api/verify", {
+        method: "POST",
+        body: form,
+        headers: apiKey ? { "x-anthropic-key": apiKey } : undefined,
+      });
       const json = await res.json();
       if (!res.ok) setError(json.error ?? "Verification failed.");
       else setResult(json as VerificationResponse);

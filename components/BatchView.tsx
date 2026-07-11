@@ -35,7 +35,7 @@ interface Row {
   durationMs?: number;
 }
 
-async function verifyPair(pair: Pair): Promise<RowState> {
+async function verifyPair(pair: Pair, apiKey: string): Promise<RowState> {
   if (pair.duplicate) {
     return {
       kind: "error",
@@ -63,7 +63,11 @@ async function verifyPair(pair: Pair): Promise<RowState> {
   for (const [k, v] of Object.entries(expected)) fd.set(k, v);
 
   try {
-    const res = await fetch("/api/verify", { method: "POST", body: fd });
+    const res = await fetch("/api/verify", {
+      method: "POST",
+      body: fd,
+      headers: apiKey ? { "x-anthropic-key": apiKey } : undefined,
+    });
     const json = await res.json();
     if (!res.ok) return { kind: "error", message: json.error ?? "Verification failed." };
     return { kind: "result", data: json as VerificationResponse };
@@ -116,7 +120,7 @@ function downloadTemplate() {
   URL.revokeObjectURL(url);
 }
 
-export function BatchView() {
+export function BatchView({ apiKey }: { apiKey: string }) {
   const [images, setImages] = useState<File[]>([]);
   const [jsons, setJsons] = useState<File[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
@@ -188,7 +192,7 @@ export function BatchView() {
       async (row, i) => {
         const start = performance.now();
         setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, state: { kind: "running" } } : r)));
-        const state = await verifyPair(row.pair);
+        const state = await verifyPair(row.pair, apiKey);
         return { state, durationMs: performance.now() - start };
       },
       (i, { state, durationMs }) =>

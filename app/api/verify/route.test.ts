@@ -2,20 +2,23 @@ import { describe, it, expect, vi } from "vitest";
 
 // Mock the Anthropic SDK so the route runs with no key and no network.
 // vi.hoisted lets the mock factory reference the shared spy + error classes.
-const { parseMock, MockAPIError, MockAPIConnectionError } = vi.hoisted(() => {
+const { parseMock, ctorMock, MockAPIError, MockAPIConnectionError } = vi.hoisted(() => {
   class MockAPIError extends Error {
     status?: number;
-    constructor(status?: number) {
-      super("mock upstream error");
+    constructor(status?: number, message = "mock upstream error") {
+      super(message);
       this.status = status;
     }
   }
   class MockAPIConnectionError extends MockAPIError {}
-  return { parseMock: vi.fn(), MockAPIError, MockAPIConnectionError };
+  return { parseMock: vi.fn(), ctorMock: vi.fn(), MockAPIError, MockAPIConnectionError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   const Anthropic = class {
     messages = { parse: parseMock };
+    constructor(opts?: { apiKey?: string }) {
+      ctorMock(opts);
+    }
   };
   return {
     default: Object.assign(Anthropic, {
@@ -150,6 +153,43 @@ describe("POST /api/verify — deterministic case-only pass", () => {
     const json = await res.json();
     const ac = json.fields.find((f: { field: string }) => f.field === "alcohol_content");
     expect(ac.status).toBe("fail");
+  });
+});
+
+describe("POST /api/verify — API key handling (hybrid model)", () => {
+  function imgForm() {
+    const fd = new FormData();
+    fd.set("image", new File([new Uint8Array([1, 2, 3])], "label.png", { type: "image/png" }));
+    return fd;
+  }
+
+  it("constructs the client with a user-supplied key from x-anthropic-key", async () => {
+    parseMock.mockResolvedValueOnce({
+      parsed_output: { fields: [] },
+      usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0 },
+      model: "claude-sonnet-5",
+    });
+    ctorMock.mockClear();
+    await post(imgForm(), { "x-anthropic-key": "sk-ant-userkey" });
+    expect(ctorMock).toHaveBeenCalledWith({ apiKey: "sk-ant-userkey" });
+  });
+
+  it("nudges the tester to bring their own key when the shared quota is exhausted", async () => {
+    parseMock.mockRejectedValueOnce(
+      new MockAPIError(400, "Your credit balance is too low to access the Anthropic API."),
+    );
+    const res = await post(imgForm()); // no user key
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/your own Anthropic API key/i);
+  });
+
+  it("reports a rejected user-supplied key distinctly (not 'misconfigured')", async () => {
+    parseMock.mockRejectedValueOnce(new MockAPIError(401));
+    const res = await post(imgForm(), { "x-anthropic-key": "sk-ant-bad" });
+    expect(res.status).toBe(400);
+    const err = (await res.json()).error;
+    expect(err).toMatch(/rejected/i);
+    expect(err).not.toMatch(/misconfigured/i);
   });
 });
 

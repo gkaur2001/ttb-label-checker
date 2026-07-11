@@ -133,6 +133,22 @@ persistence, government-warning text maintained in code, and requirement coverag
 focused on the common label fields rather than every beverage-type variation — all
 deliberate scoping choices for a time-boxed prototype.
 
-## Deployed application
+## Deployment & API key
+
+Deployed on Vercel. Set `ANTHROPIC_API_KEY` as a **Production** environment variable
+in the Vercel project — it is used only server-side in `/api/verify` and is never
+exposed to the browser. (A local `.env.local` is used only for local dev and does
+not ship.)
+
+To share a public URL without unbounded cost, the prototype uses a **hybrid key
+model**:
+
+- By default, requests use the shared demo key, which is **spend-capped** in the
+  Anthropic console (a single global pool, first-come-first-served).
+- A tester can optionally paste **their own** Anthropic key (the "Use your own
+  Anthropic API key" panel at the top of the page). It's kept only in their browser
+  and sent solely with their own `/api/verify` requests — never persisted
+  server-side or written to logs. When the shared quota is exhausted, the app
+  prompts them to switch to their own key.
 
 > _Deployed application URL to be added._
