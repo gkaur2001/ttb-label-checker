@@ -16,6 +16,7 @@ handled specially (see below); the rest are ordinary compared fields.
 | `class_type` | Class / Type | application form / batch file |
 | `alcohol_content` | Alcohol Content | application form / batch file |
 | `net_contents` | Net Contents | application form / batch file |
+| `bottled_by` | Name & Address (Bottled By) | application form / batch file |
 | `government_warning` | Government Health Warning | canonical statutory text (not user-supplied) |
 
 The government warning is **not** a per-row expected value — its expected text is
@@ -103,7 +104,7 @@ For batch mode, upload **one image and one JSON file per label**. Each image is
 paired with the JSON file that shares its base name — e.g. `old-tom.png` pairs
 with `old-tom.json`. Directories and extensions are ignored when matching.
 
-Each JSON file holds the four application values (the government warning is
+Each JSON file holds the application values (the government warning is
 verified against canonical text, not supplied per label):
 
 ```json
@@ -111,7 +112,8 @@ verified against canonical text, not supplied per label):
   "brand_name": "OLD TOM DISTILLERY",
   "class_type": "Kentucky Straight Bourbon Whiskey",
   "alcohol_content": "45% Alc./Vol. (90 Proof)",
-  "net_contents": "750 mL"
+  "net_contents": "750 mL",
+  "bottled_by": "Bottled by Old Tom Distillery, Bardstown, KY"
 }
 ```
 

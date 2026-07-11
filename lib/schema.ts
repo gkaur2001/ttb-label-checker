@@ -16,6 +16,7 @@ export const FIELD_KEYS = [
   "class_type",
   "alcohol_content",
   "net_contents",
+  "bottled_by",
   "government_warning",
 ] as const;
 

@@ -7,7 +7,7 @@ import { checkGovernmentWarning } from "@/lib/warning-check";
 import { MAX_IMAGE_BYTES, MAX_IMAGE_LABEL } from "@/lib/limits";
 
 // Single-label verification. Accepts multipart/form-data: an `image` file plus
-// the four expected field values. Makes one structured Claude call and returns
+// the five expected field values. Makes one structured Claude call and returns
 // the VerificationResponse. See docs/DATA-CONTRACT.md.
 //
 // The Claude API key lives only here, server-side — never sent to the browser.
@@ -61,6 +61,7 @@ export async function POST(req: NextRequest) {
     class_type: field(form, "class_type"),
     alcohol_content: field(form, "alcohol_content"),
     net_contents: field(form, "net_contents"),
+    bottled_by: field(form, "bottled_by"),
   };
 
   const data = Buffer.from(await image.arrayBuffer()).toString("base64");

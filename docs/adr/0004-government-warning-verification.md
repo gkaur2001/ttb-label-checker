@@ -38,9 +38,10 @@ Verify the government warning with a **hybrid** approach:
    `GOVERNMENT WARNING:` is present in all caps. A mismatch here is a hard `fail`.
    This check is deterministic and does not rely on model judgment.
 2. **Vision-based, via the model:** ask Claude to assess the visual formatting it
-   can see but text cannot capture — specifically whether `GOVERNMENT WARNING:` is
-   rendered bold relative to the surrounding text, and whether the warning is
-   legible rather than buried in tiny print.
+   can see but text cannot capture. Per the BAM (27 CFR § 16.21) these are:
+   `GOVERNMENT WARNING:` rendered **bold**, the **body not bold**, the statement
+   set as a **single continuous paragraph**, and the whole thing **legible** rather
+   than buried in tiny print.
 
 The government warning is explicitly **excluded** from the fuzzy-matching path in
 [ADR-0005](0005-fuzzy-matching-severity-tiers.md).
