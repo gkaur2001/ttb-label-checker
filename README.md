@@ -176,4 +176,4 @@ model**:
   server-side or written to logs. When the shared quota is exhausted, the app
   prompts them to switch to their own key.
 
-> _Deployed application URL to be added._
+> Deployed application URL is privately shared for API limit considerations.
