@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ModelOutputSchema, rollup, type FieldVerdict, type VerificationResponse } from "@/lib/schema";
 import { SYSTEM_PROMPT, buildUserText } from "@/lib/prompt";
 import { checkGovernmentWarning } from "@/lib/warning-check";
+import { caseInsensitiveMatch } from "@/lib/match";
 import { MAX_IMAGE_BYTES, MAX_IMAGE_LABEL } from "@/lib/limits";
 
 // Single-label verification. Accepts multipart/form-data: an `image` file plus
@@ -104,13 +105,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Deterministic government-warning override (ADR-0004): the exact-wording and
-    // ALL-CAPS checks are authoritative over the model. The model's bold/legibility
-    // verdict stands only when these rules pass.
+    // Two deterministic overrides run over the model's verdicts:
+    //  1. Government warning (ADR-0004): exact-wording + ALL-CAPS checks are
+    //     authoritative; the model's bold/legibility verdict stands only if they pass.
+    //  2. Simple fields (ADR-0005): when the label value differs from the expected
+    //     value ONLY in letter case or whitespace, force `pass` — this removes the
+    //     model non-determinism seen on all-caps labels.
     const fields: FieldVerdict[] = parsed.fields.map((f): FieldVerdict => {
-      if (f.field !== "government_warning") return f;
-      const rule = checkGovernmentWarning(f.extracted_value);
-      return rule.failed ? { ...f, status: "fail", note: rule.note } : f;
+      if (f.field === "government_warning") {
+        const rule = checkGovernmentWarning(f.extracted_value);
+        return rule.failed ? { ...f, status: "fail", note: rule.note } : f;
+      }
+      if (
+        f.status !== "pass" &&
+        f.extracted_value != null &&
+        caseInsensitiveMatch(f.expected_value, f.extracted_value)
+      ) {
+        return { ...f, status: "pass", note: "Matches (differs only in letter case or spacing)." };
+      }
+      return f;
     });
 
     const response: VerificationResponse = {

@@ -43,7 +43,16 @@ export function matchPairs(images: File[], jsons: File[]): Pair[] {
 
 /** Extract the known expected-value fields from a JSON string. Throws on invalid JSON/shape. */
 export function parseExpectedValues(text: string): Record<string, string> {
-  const obj: unknown = JSON.parse(text);
+  let obj: unknown;
+  try {
+    obj = JSON.parse(text);
+  } catch (e) {
+    // Friendly message for the agent; the raw parser detail is kept on `cause`
+    // for server/console debugging (see BatchView).
+    throw new Error("This file isn't valid JSON — check for a missing comma, quote, or bracket.", {
+      cause: e,
+    });
+  }
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     throw new Error("Expected a JSON object of field values.");
   }

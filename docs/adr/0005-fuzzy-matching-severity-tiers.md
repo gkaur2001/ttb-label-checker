@@ -25,12 +25,17 @@ enough" is a compliance failure, not a convenience.
 ## Decision
 
 For all non-warning fields (brand name, class/type, ABV, net contents, etc.),
-normalize case and punctuation before comparing, and report one of three severity
-tiers:
+normalize case, punctuation, and whitespace before comparing, and report one of
+three severity tiers:
 
-- **`pass` (green):** values match after normalization.
-- **`warning` (yellow):** values differ only cosmetically (case, punctuation,
-  spacing, trivial formatting) — a "soft" flag the agent can glance at and clear.
+- **`pass` (green):** values are equal after that normalization. **Letter case
+  never matters here** — an all-caps label against a mixed-case application value
+  is a pass (`BLENDED SCOTCH WHISKY` vs `Blended Scotch Whisky`, `STONE'S THROW` vs
+  `Stone's Throw`).
+- **`warning` (yellow):** the values are clearly the same thing but differ in a way
+  that *survives* normalization — an abbreviation vs a spelled-out form
+  (`750 mL` vs `750 milliliters`), a small added/dropped word, or reordered tokens.
+  A "soft" flag the agent can glance at and clear.
 - **`fail` (red):** values differ substantively (different number, different name,
   missing required field).
 
@@ -39,8 +44,10 @@ agent can adjudicate in one glance.
 
 ## Consequences
 
-- `STONE'S THROW` vs `Stone's Throw` becomes a yellow soft-warning, not a red
-  rejection — preserving Dave's "judgment" while still surfacing the difference.
+- `STONE'S THROW` vs `Stone's Throw` passes cleanly — case is normalized away, so
+  agents aren't nagged by casing noise. The yellow tier is reserved for
+  representation differences worth a second look, keeping it a meaningful signal
+  rather than a constant hum.
 - Agents get a triage signal (clear the yellows, investigate the reds) rather than
   a wall of undifferentiated mismatches.
 - Where the normalize-then-compare boundary sits between "cosmetic" and

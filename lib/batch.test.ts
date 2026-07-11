@@ -49,9 +49,20 @@ describe("parseExpectedValues", () => {
     expect("extra" in out).toBe(false);
   });
 
+  it("throws a friendly message on malformed JSON, keeping the raw cause", () => {
+    let caught: unknown;
+    try {
+      parseExpectedValues("{ not json ");
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toMatch(/valid JSON/i);
+    expect((caught as Error).cause).toBeInstanceOf(SyntaxError);
+  });
+
   it("throws on non-object JSON", () => {
-    expect(() => parseExpectedValues("[]")).toThrow();
-    expect(() => parseExpectedValues("not json")).toThrow();
+    expect(() => parseExpectedValues("[]")).toThrow(/JSON object/i);
   });
 
   it("throws when none of the recognized fields are present", () => {

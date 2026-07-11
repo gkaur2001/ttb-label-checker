@@ -94,6 +94,65 @@ describe("POST /api/verify — government-warning override", () => {
   });
 });
 
+describe("POST /api/verify — deterministic case-only pass", () => {
+  it("forces a case/whitespace-only difference to pass even if the model said warning", async () => {
+    parseMock.mockResolvedValueOnce({
+      parsed_output: {
+        fields: [
+          {
+            field: "class_type",
+            label: "Class / Type",
+            expected_value: "Blended Scotch Whisky",
+            extracted_value: "BLENDED SCOTCH WHISKY",
+            status: "warning",
+            note: "differs in case",
+          },
+        ],
+      },
+      usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0 },
+      model: "claude-sonnet-5",
+    });
+
+    const fd = new FormData();
+    fd.set("image", new File([new Uint8Array([1, 2, 3])], "label.png", { type: "image/png" }));
+    fd.set("class_type", "Blended Scotch Whisky");
+
+    const res = await post(fd);
+    const json = await res.json();
+    const ct = json.fields.find((f: { field: string }) => f.field === "class_type");
+    expect(ct.status).toBe("pass");
+    expect(json.overall_status).toBe("pass");
+  });
+
+  it("does NOT force pass when units/punctuation differ (45% vs 45)", async () => {
+    parseMock.mockResolvedValueOnce({
+      parsed_output: {
+        fields: [
+          {
+            field: "alcohol_content",
+            label: "Alcohol Content",
+            expected_value: "45%",
+            extracted_value: "45",
+            status: "fail",
+            note: "missing unit",
+          },
+        ],
+      },
+      usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0 },
+      model: "claude-sonnet-5",
+    });
+
+    const fd = new FormData();
+    fd.set("image", new File([new Uint8Array([1, 2, 3])], "label.png", { type: "image/png" }));
+    fd.set("alcohol_content", "45%");
+
+    const res = await post(fd);
+    const json = await res.json();
+    const ac = json.fields.find((f: { field: string }) => f.field === "alcohol_content");
+    expect(ac.status).toBe("fail");
+  });
+});
+
 describe("POST /api/verify — upstream error mapping", () => {
   function validForm() {
     const fd = new FormData();

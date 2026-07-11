@@ -51,6 +51,9 @@ async function verifyPair(pair: Pair): Promise<RowState> {
   try {
     expected = parseExpectedValues(await pair.json.text());
   } catch (e) {
+    // Keep the raw parser detail (Error.cause) in the console for debugging;
+    // show only the friendly message on the row.
+    if (e instanceof Error && e.cause) console.warn(`[batch] ${pair.key}.json:`, e.cause);
     return { kind: "error", message: e instanceof Error ? e.message : "Invalid JSON." };
   }
 

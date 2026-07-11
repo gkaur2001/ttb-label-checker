@@ -16,9 +16,9 @@ For each of these six fields, read the value from the label image and compare it
 
 Return one entry per field, each with: field (the key above), label (human name), expected_value, extracted_value (what you read from the label; null if absent or unreadable), status, and a short note explaining the verdict.
 
-STATUS RULES (status is one of pass, warning, fail):
-- pass — the label value matches the expected value after ignoring differences in letter case and punctuation.
-- warning — the values differ ONLY cosmetically (case, punctuation, spacing, trivial formatting). Example: label "STONE'S THROW" vs expected "Stone's Throw" is a warning, not a fail — it is obviously the same thing.
+STATUS RULES (status is one of pass, warning, fail). Letter case NEVER affects these fields — only the government warning is case-sensitive (see below).
+- pass — the label value equals the expected value after ignoring letter case, punctuation, and surrounding whitespace. A label reading "BLENDED SCOTCH WHISKY" against an expected "Blended Scotch Whisky" is a PASS, never a warning; likewise "STONE'S THROW" vs "Stone's Throw" is a pass.
+- warning — the values are clearly the same thing but differ in a way that survives that normalization, so a reviewer may want a quick glance: e.g. a unit or word abbreviated vs spelled out ("750 mL" vs "750 milliliters", "Alc./Vol." vs "Alcohol by Volume"), a small word added or dropped, or reordered tokens.
 - fail — a substantive mismatch (a different number, a different name), a missing required field, or a government-warning violation (see below).
 
 GOVERNMENT WARNING — apply exactly these rules (27 CFR § 16.21); do not invent others:

@@ -91,9 +91,13 @@ The API route merges two sources before returning ([ADR-0002](adr/0002-single-st
   `status`/`note` for every field *except* the exact-text and caps portions of the
   government warning. For the warning, the model contributes the bold/legibility
   assessment.
-- **Rule-based (application code):** the exact-wording and ALL-CAPS check for the
-  government warning. A violation here forces that field to `fail` regardless of
-  the model's view.
+- **Rule-based (application code):** two deterministic overrides. (1) The
+  exact-wording and ALL-CAPS check for the government warning — a violation forces
+  that field to `fail` regardless of the model's view ([ADR-0004](adr/0004-government-warning-verification.md)).
+  (2) For the simple fields, a label value that differs from the expected value
+  only in letter case or whitespace is forced to `pass`, removing model
+  non-determinism on all-caps labels ([ADR-0005](adr/0005-fuzzy-matching-severity-tiers.md)).
+  Punctuation/units are left to the model (so `45%` vs `45` can still fail).
 
 The model is asked to return this same shape via structured outputs so the merge
 is a field-by-field reconciliation, not a parse.
