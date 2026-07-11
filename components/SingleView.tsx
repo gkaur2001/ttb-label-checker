@@ -83,7 +83,7 @@ export function SingleView() {
               accept="image/png,image/jpeg,image/gif,image/webp"
               required
               onChange={onFileChange}
-              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-2 text-base file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
+              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-2 text-base file:mr-4 file:rounded-md file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
             />
             {previewUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -108,7 +108,7 @@ export function SingleView() {
                   id={f.key}
                   name={f.key}
                   type="text"
-                  className="mt-1.5 block w-full rounded-md border border-slate-300 px-3 py-2.5 text-base focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="mt-1.5 block w-full rounded-md border border-slate-300 px-3 py-2.5 text-base focus:border-gov-blue focus:outline-none focus:ring-1 focus:ring-gov-blue"
                 />
               </div>
             ))}
@@ -117,7 +117,7 @@ export function SingleView() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md bg-slate-900 px-6 py-3 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-gov-blue px-6 py-3 text-base font-semibold text-white hover:bg-gov-blue-dark disabled:opacity-50"
           >
             {loading ? "Verifying…" : "Verify label"}
           </button>
