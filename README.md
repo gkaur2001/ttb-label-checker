@@ -2,8 +2,8 @@
 
 AI-powered verification for alcohol beverage labels. Upload a label image and the
 expected application values; the app reads the label, compares each field, and
-flags mismatches — brand name, class/type, alcohol content, net contents, and the
-mandatory government health warning.
+flags mismatches — brand name, class/type, alcohol content, net contents, name &
+address of the bottler/producer, and the mandatory government health warning.
 
 Built as a standalone proof-of-concept for the TTB Compliance Division's label
 review workflow.

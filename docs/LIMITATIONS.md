@@ -22,6 +22,7 @@ below is intentional.
 | **Full batch capacity not tested at scale** — the 500-file cap and the timing/cost figures are extrapolated from small runs, not measured end-to-end. | Full-capacity runs were not executed to avoid the API cost (~$10–15 per 500-file batch) and rate-limit exposure. | [ADR-0009](adr/0009-batch-processing-concurrency.md) |
 | **Model IDs and pricing are time-sensitive** — figures are current as of July 2026; the Claude Sonnet 5 introductory rate ends 2026-08-31. | External pricing we don't control. | [ADR-0003](adr/0003-model-selection.md) |
 | **Image formats: JPEG/PNG/GIF/WebP only, max 5 MB** — PDF and HEIC (the iPhone default) are rejected with a clear message. | The accepted set matches exactly what Claude vision can read; PDF needs document input and HEIC needs conversion — both are follow-ups, not quick additions. | — |
+| **Text matching only — no standards-of-identity, layout, or measurement checks.** The tool matches label text to the application values; it does *not* validate class/type against TTB's controlled vocabulary, check the "same field of vision" placement rule, measure physical type size (mm), or flag the *conditional* disclosures (coloring, sulfites, FD&C Yellow #5, saccharin, age / state of distillation, commodity statement) that apply only to specific products. | These need the full 27 CFR Part 5 rule set plus physical measurements a flat image can't provide (no DPI/scale reference). Text-to-application matching is the mechanism the brief asks us to demonstrate. | [BAM Vol. 2](https://www.ttb.gov/media/66695/download); 27 CFR Parts 5 & 16 |
 
 ## Assumptions
 
@@ -32,11 +33,13 @@ below is intentional.
 - **Image quality.** Labels are assumed to be reasonably legible. Claude Vision
   tolerates moderate glare, angle, and lighting issues, but severely degraded
   images may still need a better photo (see Future work).
-- **Field scope.** Verification targets the common TTB label elements — brand
-  name, class/type, alcohol content, net contents, and the government health
-  warning. Requirements vary by beverage type (beer / wine / distilled spirits);
-  the prototype demonstrates the mechanism rather than exhaustively encoding every
-  variation.
+- **Field scope.** Verification targets the common TTB mandatory label elements —
+  brand name, class/type, alcohol content, net contents, name & address of the
+  bottler/producer ("bottled by"), and the government health warning — cross-checked
+  against the [Beverage Alcohol Manual Vol. 2 (TTB P 5110.7)](https://www.ttb.gov/media/66695/download)
+  for distilled spirits. Requirements vary by beverage type (beer / wine / distilled
+  spirits); the prototype demonstrates the mechanism rather than exhaustively encoding
+  every variation.
 - **Firewall / access model.** The reviewer accesses a public URL; the model call
   originates from the server, not the agent's browser, so the deployment does not
   depend on the government network reaching third-party ML endpoints. The client

@@ -40,9 +40,12 @@ describe("matchPairs", () => {
 
 describe("parseExpectedValues", () => {
   it("extracts known fields, coerces to string, ignores extras", () => {
-    const out = parseExpectedValues('{"brand_name":"X","alcohol_content":45,"extra":"ignore"}');
+    const out = parseExpectedValues(
+      '{"brand_name":"X","alcohol_content":45,"bottled_by":"Bottled by X Co, KY","extra":"ignore"}',
+    );
     expect(out.brand_name).toBe("X");
     expect(out.alcohol_content).toBe("45");
+    expect(out.bottled_by).toBe("Bottled by X Co, KY");
     expect("extra" in out).toBe(false);
   });
 

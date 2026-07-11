@@ -89,7 +89,8 @@ export const EXPECTED_JSON_EXAMPLE = `{
   "brand_name": "OLD TOM DISTILLERY",
   "class_type": "Kentucky Straight Bourbon Whiskey",
   "alcohol_content": "45% Alc./Vol. (90 Proof)",
-  "net_contents": "750 mL"
+  "net_contents": "750 mL",
+  "bottled_by": "Bottled by Old Tom Distillery, Bardstown, KY"
 }`;
 
 /** Blank template offered for download in batch mode (keys derived from the field list). */

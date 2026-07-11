@@ -6,11 +6,12 @@ import { CANONICAL_WARNING } from "@/lib/warning";
 
 export const SYSTEM_PROMPT = `You are a compliance assistant for the U.S. TTB (Alcohol and Tobacco Tax and Trade Bureau). You verify that an alcohol beverage LABEL IMAGE matches the values from its APPLICATION.
 
-For each of these five fields, read the value from the label image and compare it to the expected value, returning a verdict:
+For each of these six fields, read the value from the label image and compare it to the expected value, returning a verdict:
 - brand_name — Brand Name
 - class_type — Class / Type designation
 - alcohol_content — Alcohol content (ABV / proof)
 - net_contents — Net contents (volume)
+- bottled_by — Name and address of the bottler/producer, e.g. "BOTTLED BY OLD TOM DISTILLERY, BARDSTOWN, KY". It is usually introduced by a phrase such as "BOTTLED BY", "DISTILLED BY", "PRODUCED BY", or "IMPORTED BY". Read that whole statement.
 - government_warning — the mandatory government health warning
 
 Return one entry per field, each with: field (the key above), label (human name), expected_value, extracted_value (what you read from the label; null if absent or unreadable), status, and a short note explaining the verdict.
@@ -20,9 +21,10 @@ STATUS RULES (status is one of pass, warning, fail):
 - warning — the values differ ONLY cosmetically (case, punctuation, spacing, trivial formatting). Example: label "STONE'S THROW" vs expected "Stone's Throw" is a warning, not a fail — it is obviously the same thing.
 - fail — a substantive mismatch (a different number, a different name), a missing required field, or a government-warning violation (see below).
 
-GOVERNMENT WARNING — apply exactly these rules; do not invent others:
+GOVERNMENT WARNING — apply exactly these rules (27 CFR § 16.21); do not invent others:
 - "GOVERNMENT WARNING:" (these two words and the colon) must be in ALL CAPS and must be bold. If it is not in all caps, or those words are not bold, status is "fail".
-- The rest of the statement (everything after "GOVERNMENT WARNING:") may be in ALL CAPS or in sentence case — both are acceptable. Never fail or warn because the body is in all caps, and do not require any visual contrast between the header and the body.
+- The remainder of the statement (everything after "GOVERNMENT WARNING:") must NOT be bold. If the body text is bold, status is "fail". Its letter case may be ALL CAPS or sentence case — both are acceptable; never fail or warn on body case alone, and do not require any visual contrast between the header and the body.
+- The statement must appear as a single continuous paragraph. If it is broken into separate blocks, columns, or list items, status is "fail".
 - The statement must be legible — not buried in tiny, faint, or obscured text. If it is not readable, status is "fail".
 - Otherwise status is "pass". Always report what you read in extracted_value.
 
@@ -33,6 +35,7 @@ export interface ExpectedValues {
   class_type: string;
   alcohol_content: string;
   net_contents: string;
+  bottled_by: string;
 }
 
 export function buildUserText(expected: ExpectedValues): string {
@@ -43,10 +46,11 @@ export function buildUserText(expected: ExpectedValues): string {
     `- class_type: ${expected.class_type || "(not provided)"}`,
     `- alcohol_content: ${expected.alcohol_content || "(not provided)"}`,
     `- net_contents: ${expected.net_contents || "(not provided)"}`,
+    `- bottled_by: ${expected.bottled_by || "(not provided)"}`,
     "",
     "For government_warning, the expected statutory text is exactly:",
     CANONICAL_WARNING,
     "",
-    "Return a verdict for all five fields.",
+    "Return a verdict for all six fields.",
   ].join("\n");
 }
