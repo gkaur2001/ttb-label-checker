@@ -10,6 +10,7 @@ import {
   type Pair,
 } from "@/lib/batch";
 import { MAX_BATCH_FILES, MAX_IMAGE_BYTES, MAX_IMAGE_LABEL } from "@/lib/limits";
+import { buildRunSummary, toCsv, type RunItem } from "@/lib/export";
 import type { VerificationResponse } from "@/lib/schema";
 import { ResultsView } from "@/components/ResultsView";
 import { StatusBadge } from "@/components/status";
@@ -136,6 +137,31 @@ export function BatchView() {
     setRows([]);
     setTotalMs(null);
     formRef.current?.reset();
+  }
+
+  function downloadRun(format: "json" | "csv") {
+    const items: RunItem[] = rows
+      .filter((r) => r.state.kind === "result" || r.state.kind === "error")
+      .map((r) => ({
+        label: r.key,
+        durationMs: r.durationMs,
+        result: r.state.kind === "result" ? r.state.data : undefined,
+        error: r.state.kind === "error" ? r.state.message : undefined,
+      }));
+    const content =
+      format === "json"
+        ? JSON.stringify(buildRunSummary(items, totalMs), null, 2) + "\n"
+        : toCsv(items);
+    const blob = new Blob([content], {
+      type: format === "json" ? "application/json" : "text/csv",
+    });
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `label-check-results-${stamp}.${format}`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function onRun(e: React.FormEvent<HTMLFormElement>) {
@@ -289,6 +315,24 @@ export function BatchView() {
             )}
             {!running && totalMs != null && (
               <span className="text-slate-500">completed in {fmtDuration(totalMs)}</span>
+            )}
+            {!running && totalMs != null && (
+              <div className="ml-auto flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadRun("json")}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-50"
+                >
+                  Download JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadRun("csv")}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-50"
+                >
+                  Download CSV
+                </button>
+              </div>
             )}
           </div>
 

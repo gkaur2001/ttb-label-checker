@@ -24,7 +24,9 @@ review workflow.
 ## Approach & design
 
 A single structured call to Claude does extraction and comparison together (one
-round-trip, to meet the review team's 5-second-per-label expectation). The API key
+round-trip, to meet the review team's 5-second-per-label expectation). Batch mode
+verifies labels with bounded concurrency, so throughput stays high — the ten
+[sample labels](sample-labels/) complete in under 20 seconds. The API key
 stays server-side, and the model is called from the server — so the browser never
 talks to a third-party ML endpoint. The prototype is stateless with no database,
 avoiding PII-at-rest.
@@ -65,7 +67,36 @@ review the side-by-side results.
 
 **Batch:** switch to the Batch tab and upload label images plus one JSON file of
 expected values per label, matched by file name (format shown in-app and in
-[DATA-CONTRACT.md](docs/DATA-CONTRACT.md)); results stream in per label.
+[DATA-CONTRACT.md](docs/DATA-CONTRACT.md)); results stream in per label. When the
+run finishes, download the results as **JSON** (full field-level detail) or **CSV**
+(one row per label) for record-keeping.
+
+## Screenshots
+
+Batch mode verifying the ten [sample labels](sample-labels/) — all ten process in
+**under 20 seconds** (17.8s here), with the two intentional failures flagged and
+the rest passing.
+
+![Batch results — 10 labels, 8 pass, 2 fail, completed in 17.8s](docs/screenshots/batch-overview.png)
+
+A clean pass shows every field matched, including the government warning's
+bold / all-caps / continuous-paragraph formatting checks:
+
+![Passing label detail — all six fields pass](docs/screenshots/pass-black-rye.png)
+
+The two failure modes it catches:
+
+**Government warning not in all caps** — the wording is correct, but the
+`Government Warning:` header is title case, so it fails the exact-format rule
+(other five fields still pass):
+
+![Failing label — government warning header not all caps](docs/screenshots/fail-government-warning.png)
+
+**Alcohol content mismatch** — the label reads 40% (80 proof) while the
+application says 45% (90 proof); note the class/type still passes on a pure
+case difference:
+
+![Failing label — alcohol content mismatch](docs/screenshots/fail-alcohol-content.png)
 
 ## Project structure
 
@@ -85,9 +116,12 @@ lib/
   prompt.ts             # system prompt + user-text builder
   warning.ts            # canonical government-warning text
   warning-check.ts      # deterministic warning rules
+  match.ts              # case/whitespace-insensitive match for simple fields
   batch.ts              # file matching + bounded-concurrency helpers
+  export.ts             # JSON / CSV run-summary builders
   limits.ts             # image-size and batch-count limits
-docs/                   # ADRs, architecture, data contract, limitations
+docs/                   # ADRs, architecture, data contract, limitations, screenshots
+sample-labels/          # 10 demo labels (images/) + expected values (json/)
 ```
 
 Unit tests (`*.test.ts`) are colocated with the code they cover.

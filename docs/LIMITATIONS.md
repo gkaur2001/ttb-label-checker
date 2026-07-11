@@ -68,8 +68,11 @@ Roughly in order of value for moving toward production:
 6. **Server-orchestrated batch jobs** — a job queue for very large runs, so a
    batch survives a browser closing and results are retrievable later.
    ([ADR-0009](adr/0009-batch-processing-concurrency.md))
-7. **CSV export of results** — one-click export of a batch's verdicts for the
-   agent's own records.
+7. ~~**Export of results**~~ **— done.** A finished batch can be downloaded as a
+   JSON summary (full field-level fidelity, mirrors the [data contract](DATA-CONTRACT.md))
+   or a flat CSV (one row per label, a status column per field) for spreadsheet
+   review — fitting the stateless model by keeping the record on the agent's
+   machine rather than server-side.
 8. **PDF and HEIC support** — accept PDF label artwork (via Claude document input)
    and HEIC photos (via client-side conversion), the two most likely real-world
    formats we currently reject.
