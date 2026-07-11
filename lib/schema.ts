@@ -4,7 +4,7 @@ import * as z from "zod/v4";
 // The verification data contract. See docs/DATA-CONTRACT.md.
 //
 // The MODEL returns `fields[]` (extracted values + per-field verdicts). The API
-// route computes `overall_status` (the rollup) and — from Stage 2 — overrides the
+// route computes `overall_status` (the rollup) and overrides the
 // government-warning verdict with the deterministic rule-based check before
 // returning `VerificationResponse` to the frontend.
 

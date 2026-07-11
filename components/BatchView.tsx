@@ -216,7 +216,7 @@ export function BatchView() {
               multiple
               accept="image/png,image/jpeg,image/gif,image/webp"
               onChange={(e) => setImages(Array.from(e.target.files ?? []))}
-              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
+              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
             />
             <p className="mt-1 text-sm text-slate-500">{images.length} image(s) selected</p>
           </div>
@@ -230,7 +230,7 @@ export function BatchView() {
               multiple
               accept="application/json,.json"
               onChange={(e) => setJsons(Array.from(e.target.files ?? []))}
-              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
+              className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-2 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
             />
             <p className="mt-1 text-sm text-slate-500">{jsons.length} file(s) selected</p>
           </div>
@@ -247,7 +247,7 @@ export function BatchView() {
           <button
             type="submit"
             disabled={!canRun}
-            className="rounded-md bg-slate-900 px-6 py-3 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-md bg-gov-blue px-6 py-3 text-base font-semibold text-white hover:bg-gov-blue-dark disabled:opacity-50"
           >
             {running ? `Verifying… (${done}/${rows.length})` : "Verify batch"}
           </button>

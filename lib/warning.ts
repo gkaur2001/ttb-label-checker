@@ -1,6 +1,6 @@
 // The mandatory TTB government health warning, verbatim (27 CFR § 16.21).
 // The exact-wording and ALL-CAPS check for "GOVERNMENT WARNING:" is enforced
-// deterministically in code (added in Stage 2); the model additionally assesses
+// deterministically in code; the model additionally assesses
 // bold/legibility. See docs/adr/0004-government-warning-verification.md.
 
 export const CANONICAL_WARNING =

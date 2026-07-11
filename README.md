@@ -72,15 +72,25 @@ expected values per label, matched by file name (format shown in-app and in
 ```text
 app/
   layout.tsx            # root layout
-  page.tsx              # single-label UI (Stage 1)
+  page.tsx              # single / batch mode toggle
   api/verify/route.ts   # single structured Claude call -> verdict JSON
+components/
+  SingleView.tsx        # single-label form + results
+  BatchView.tsx         # batch upload, concurrency, per-label results
+  ResultsView.tsx       # side-by-side image + field verdicts
+  status.tsx            # shared pass / warning / fail badge
 lib/
   fields.ts             # label fields in scope
   schema.ts             # verdict schema (zod) + status rollup
   prompt.ts             # system prompt + user-text builder
   warning.ts            # canonical government-warning text
+  warning-check.ts      # deterministic warning rules
+  batch.ts              # file matching + bounded-concurrency helpers
+  limits.ts             # image-size and batch-count limits
 docs/                   # ADRs, architecture, data contract, limitations
 ```
+
+Unit tests (`*.test.ts`) are colocated with the code they cover.
 
 ## Assumptions & limitations
 
@@ -91,4 +101,4 @@ deliberate scoping choices for a time-boxed prototype.
 
 ## Deployed application
 
-> TODO: add the live URL
+> _Deployed application URL to be added._

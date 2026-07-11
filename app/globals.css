@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+/* Federal-inspired palette (U.S. Treasury / USWDS design language).
+   All system fonts — no external font requests, keeping the app firewall-safe
+   (see docs/adr/0007-stack-and-deployment.md). */
+@theme {
+  --color-navy: #162e51;
+  --color-navy-light: #1a4480;
+  --color-gov-blue: #005ea2;
+  --color-gov-blue-dark: #00477a;
+  --color-gov-gold: #c9a227;
+}
