@@ -52,6 +52,9 @@ warning-format violation outweighs its speed/cost advantage for a compliance too
   label.
 - Model IDs and pricing are time-sensitive (the Sonnet intro rate ends
   2026-08-31); revisit if the project ships materially later.
+- **Implementation status:** the default Sonnet 5 path is built; the Opus 4.8
+  fallback is a documented escalation path, not yet wired into `/api/verify`
+  (tracked in [LIMITATIONS](../LIMITATIONS.md) → Future work).
 
 ## Alternatives considered
 

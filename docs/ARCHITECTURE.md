@@ -12,6 +12,12 @@ originates from Vercel — never from the government network. This is what lets 
 prototype sidestep the firewall problem that broke the prior vendor pilot
 ([ADR-0007](adr/0007-stack-and-deployment.md)).
 
+For the public demo the shared key is spend-capped, and a tester may optionally
+supply their own key via an `x-anthropic-key` request header — used only for that
+request, never stored or logged (see [README → Deployment & API key](../README.md#deployment--api-key)).
+Either way the browser still only talks to our origin; the Anthropic call stays
+server-side.
+
 ```mermaid
 flowchart LR
     subgraph Browser["Agent browser · public URL"]
@@ -66,6 +72,7 @@ sequenceDiagram
 Batch processing reuses the exact single-label flow above, driven from the browser
 with **bounded concurrency** (a fixed number of `/api/verify` calls in flight) and
 per-item error isolation, so one unreadable image fails its own row without
-sinking the run. Expected values arrive as a structured CSV/JSON file rather than
-manual entry. See [ADR-0006](adr/0006-application-form-input.md) and
+sinking the run. Expected values arrive as one JSON file per label rather than
+manual entry, and the finished run is downloadable as JSON or CSV. See
+[ADR-0006](adr/0006-application-form-input.md) and
 [ADR-0009](adr/0009-batch-processing-concurrency.md).

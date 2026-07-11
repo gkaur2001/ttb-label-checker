@@ -16,10 +16,12 @@ review workflow.
   verdict: green ✓ pass, yellow ⚠ soft warning (cosmetic difference), red ✗ fail
   (substantive mismatch).
 - **Enforces the government warning exactly** — exact statutory wording and
-  `GOVERNMENT WARNING:` in all caps are checked deterministically; bold/legibility
-  is assessed by the model.
-- **Handles batches** — upload many labels plus a CSV/JSON of expected values and
-  review them together, processed with bounded concurrency.
+  `GOVERNMENT WARNING:` in all caps are checked deterministically; formatting (bold
+  header, non-bold body, single continuous paragraph) and legibility are assessed
+  by the model.
+- **Handles batches** — upload many labels plus one JSON file of expected values
+  per label; they're processed with bounded concurrency, and the run is downloadable
+  as JSON or CSV.
 
 ## Approach & design
 
@@ -42,8 +44,7 @@ The full reasoning is documented as decision records:
 
 - **Frontend:** React + Tailwind CSS (single-page app)
 - **Backend:** Next.js API routes (serverless)
-- **Model:** Claude Sonnet 5 (vision + structured output), Opus 4.8 fallback for
-  hard images
+- **Model:** Claude Sonnet 5 (vision + structured output)
 - **Hosting:** Vercel
 
 ## Getting started
@@ -56,9 +57,31 @@ cp .env.example .env.local   # then set ANTHROPIC_API_KEY in .env.local
 npm run dev                  # http://localhost:3000
 ```
 
-Other scripts: `npm test` (unit tests), `npm run build` (production build),
-`npm run typecheck` (TypeScript check, no emit). The `ANTHROPIC_API_KEY` is used only server-side in
-the `/api/verify` route and is never exposed to the browser.
+The `ANTHROPIC_API_KEY` is used only server-side in the `/api/verify` route and is
+never exposed to the browser.
+
+## Testing
+
+Unit tests run with [Vitest](https://vitest.dev). No API key or network is needed —
+the Anthropic SDK is mocked — so the suite is fast and deterministic.
+
+```bash
+npm test              # run the suite once
+npm run test:watch    # watch mode
+npm run typecheck     # tsc --noEmit
+npm run build         # production build
+```
+
+Tests are colocated with the code they cover (`*.test.ts`):
+
+| Test file | Covers |
+|-----------|--------|
+| [`app/api/verify/route.test.ts`](app/api/verify/route.test.ts) | API route: input validation, government-warning override, case-only deterministic pass, hybrid API-key handling, upstream error mapping |
+| [`lib/warning-check.test.ts`](lib/warning-check.test.ts) | Deterministic government-warning rules (exact wording + ALL-CAPS header) |
+| [`lib/match.test.ts`](lib/match.test.ts) | Case/whitespace-insensitive field match (incl. the `45%`-vs-`45` guardrail) |
+| [`lib/schema.test.ts`](lib/schema.test.ts) | Verdict schema + worst-of status rollup |
+| [`lib/batch.test.ts`](lib/batch.test.ts) | File pairing, expected-value parsing, bounded concurrency |
+| [`lib/export.test.ts`](lib/export.test.ts) | JSON / CSV run-summary builders |
 
 ## Usage
 
@@ -103,13 +126,15 @@ case difference:
 ```text
 app/
   layout.tsx            # root layout
-  page.tsx              # single / batch mode toggle
+  page.tsx              # mode toggle + API-key prompt, holds shared key state
   api/verify/route.ts   # single structured Claude call -> verdict JSON
 components/
   SingleView.tsx        # single-label form + results
-  BatchView.tsx         # batch upload, concurrency, per-label results
+  BatchView.tsx         # batch upload, concurrency, per-label results, JSON/CSV export
   ResultsView.tsx       # side-by-side image + field verdicts
   status.tsx            # shared pass / warning / fail badge
+  ApiKeyField.tsx       # optional user-supplied API key (save / clear)
+  KeyPrompt.tsx         # first-run "your key vs shared demo" modal
 lib/
   fields.ts             # label fields in scope
   schema.ts             # verdict schema (zod) + status rollup
